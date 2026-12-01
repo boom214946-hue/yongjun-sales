@@ -1333,17 +1333,20 @@ function rateBoard(year) {
   const months = monthsOfYear(year, now).filter(m => isHist(m) || m >= ym(START));
   if (!months.length) return '';
   const data = {}; months.forEach(m => data[m] = monthCounts(m));
-  const rows = SALES().map(p => {
+  // 歷月達標紀錄：主管看全部業務；其他人只看自己（2026/12/01 Yvonne 決定）
+  const all = isBoss(), ppl = all ? SALES() : SALES().filter(p => p === D.me.en);
+  if (!ppl.length) return '';
+  const rows = ppl.map(p => {
     let hit = 0, n = 0, a = 0, t = 0;
     const cells = months.map(m => { const c = data[m]; if (!c.rows.includes(p)) return '<td class="muted">—</td>';
       const x = c.M[p][k], g = c.T[p][k], ok = x >= g, going = m === now;
       if (!going) { n++; a += x; t += g; if (ok) hit++; }
       return `<td class="mono" style="font-weight:700;color:${ok ? 'var(--ok)' : going ? 'var(--accent)' : 'var(--warn)'}">${x}/${g}${going ? '<div class="small" style="font-weight:400">進行中</div>' : ''}</td>`; }).join('');
     return `<tr><td><b>${esc(p)}</b></td>${cells}<td class="mono"><b>${hit}</b>/${n} 個月</td><td class="mono">${a}/${t} 台・<b>${t ? Math.round(a / t * 100) : 0}%</b></td></tr>`; }).join('');
-  return `<section class="panel sec"><div class="row" style="justify-content:space-between"><h3 style="font-size:16px">${year} 業務達標紀錄</h3>
+  return `<section class="panel sec"><div class="row" style="justify-content:space-between"><h3 style="font-size:16px">${year} ${all ? '業務達標紀錄' : '我的達標紀錄'}</h3>
     <div class="filters">${K3.map(x => `<button class="chip" data-rk="${x}" aria-pressed="${x === k}">${KN[x]}</button>`).join('')}</div></div>
     <div class="tbl-wrap"><table style="min-width:${260 + months.length * 62}px;font-size:13.5px;text-align:center"><thead><tr><th>業務</th>${months.map(m => `<th style="text-align:center">${+m.slice(5)} 月</th>`).join('')}<th>達標月數</th><th>累計（實際/目標）</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="small muted" style="margin:0">每格是「實際/目標」，綠字達標、紅字未達；目標照當月分點表（試用期的目標比較低）。「—」是那個月還沒到職。這個月還沒結束，不算進達標月數和累計。</p></section>`;
+    <p class="small muted" style="margin:0">每格是「實際/目標」，綠字達標、紅字未達；目標照當月分點表（試用期的目標比較低）。「—」是那個月還沒到職。這個月還沒結束，不算進達標月數和累計。${all ? '' : '這裡只顯示你自己的紀錄。'}</p></section>`;
 }
 function renderBoard() {
   const { rows, M, T, L, Y, hist } = boardData(boardMonth);
