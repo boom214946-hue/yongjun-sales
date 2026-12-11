@@ -825,11 +825,8 @@ function renderPrepM() {
     return { m, n: mc.length, booked: mc.filter(c => status(c) === '已收訂').length, old: mc.filter(c => stockDays(c) >= 90).length, pct: mc.length ? Math.round(mc.reduce((a, c) => a + prepPct(c.id), 0) / mc.length) : 0 }; })
     .filter(x => x.n || x.m).sort((a, b) => (a.m === '') - (b.m === '') || b.n - a.n);
   const full = cars.filter(c => prepPct(c.id) === 100).length;
-  const q = cars.filter(c => prepOf(c.id)[1].st === '安排中' && prepOf(c.id)[1].date).sort((a, b) => prepOf(a.id)[1].date.localeCompare(prepOf(b.id)[1].date));
-  const unq = cars.filter(c => open(prepOf(c.id)[1]) && !(prepOf(c.id)[1].st === '安排中' && prepOf(c.id)[1].date)).length;
-  const fix = cars.filter(c => prepOf(c.id)[2].st === '安排中' && prepOf(c.id)[2].date).sort((a, b) => (prepOf(a.id)[2].date || '9').localeCompare(prepOf(b.id)[2].date || '9')), unfix = cars.filter(c => prepOf(c.id)[2].st === '安排中' && !prepOf(c.id)[2].date).length;
   return `
-  <section class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">車源管理</h2><div class="small muted">每台車的整備進度，大家一起幫忙，全部完成 ✅ 趕快找到好主人</div></div>
+  <section class="row" style="justify-content:space-between"><div><h2 style="font-size:18px">車源管理</h2><div class="small muted">每台車的整備進度，大家一起幫忙</div></div>
     <div class="row small" style="gap:4px"><button class="btn" data-showbatch style="margin-right:6px">🖨 列印展示牌</button><span class="pi doing" style="cursor:default;padding:3px 8px">安排中</span><span class="pi done" style="cursor:default;padding:3px 8px">完成</span><span class="pi na" style="cursor:default;padding:3px 8px">不需要</span></div></section>
   <div class="kpis">
     <div class="kpi ok"><div class="label">整備完成 ✅</div><div class="n">${full}<span class="small muted"> / ${cars.length} 台</span></div></div>
@@ -843,31 +840,19 @@ function renderPrepM() {
       <div class="s">${x.booked ? `已收訂 ${x.booked}・` : ''}整備平均 ${x.pct}%${x.old ? `・<span style="color:var(--warn)">90 天以上 ${x.old}</span>` : ''}</div></button>`).join('')}</div>
     ${prepMgr !== null ? `<div><button class="btn" data-pmgr="__all">顯示全部管理人</button></div>` : ''}</section>
   <nav class="filters"><button class="chip" data-pf="" aria-pressed="${prepFilter === ''}">全部 ${cars.length}</button>${PREP_ITEMS.map((k, j) => `<button class="chip" data-pf="${j}" aria-pressed="${prepFilter === String(j)}">待${k} ${counts[j]}</button>`).join('')}</nav>
-  <div class="prepgrid">
+  <div>
     <section class="panel"><div>${list.map(c => { const p = prepPct(c.id), age = stockDays(c);
       return `<div class="carrow"><div><b>${esc(label(c))}</b> <span class="small muted">${esc(c.brand)}</span><div class="small muted mono">${esc(c.plate)}・管理 ${esc(c.manager) || '—'}・<span style="${age > 90 ? 'color:var(--warn);font-weight:700' : ''}">${age} 天</span>${status(c) === '已收訂' ? '・<span class="pill active">已收訂</span>' : ''}</div></div>
-      <div class="prep8">${PREP_ITEMS.map((k, j) => { const it = prepOf(c.id)[j]; return `<button class="pi ${PST[it.st]}" data-pm="${c.id}" title="${k}：${it.st}">${k}<br>${it.st === '安排中' ? (it.date ? `<span class="mono">${md(it.date)}</span>` : '安排') : it.st === '完成' ? '✓' : it.st === '不需要' ? '—' : '待'}</button>`; }).join('')}</div>
-      <div>${p === 100 ? '<div class="done100 small">✅ 100%<br>找好主人</div>' : `<div class="row small" style="justify-content:space-between"><b class="mono">${p}%</b><button class="btn" data-pm="${c.id}">更新</button></div><div class="pbar"><i style="width:${p}%"></i></div>`}</div></div>`; }).join('') || '<p class="muted">沒有需要處理的車</p>'}</div></section>
-    <aside class="sec">
-      <section class="panel sec"><h3 style="font-size:16px">烤漆排程</h3><div class="small muted">依排定進場日排序，按 ↑↓ 互相調整順序</div>
-        <div>${q.map((c, i) => { const it = prepOf(c.id)[1]; return `<div class="qrow"><span class="qn">${i + 1}</span><div style="flex:1;min-width:0"><button class="btn" data-pm="${c.id}" style="border:0;padding:0;background:none;text-align:left"><b class="small">${esc(label(c))}</b></button><div class="small muted"><span class="mono">${md(it.date)}</span> 進場・管理 ${esc(c.manager) || '—'}${it.note ? '・' + esc(it.note) : ''}</div></div>
-          <div class="row" style="gap:2px">${i ? `<button class="btn" data-swap="${c.id}|${q[i - 1].id}" aria-label="往前" style="padding:4px 8px">↑</button>` : ''}${i < q.length - 1 ? `<button class="btn" data-swap="${c.id}|${q[i + 1].id}" aria-label="往後" style="padding:4px 8px">↓</button>` : ''}</div></div>`; }).join('') || '<p class="small muted" style="margin:0">還沒有排定日期的烤漆</p>'}</div>
-        ${unq ? `<button class="btn" data-pf="1" style="align-self:flex-start">還沒排日期：${unq} 台</button>` : ''}</section>
-      <section class="panel sec"><h3 style="font-size:16px">維修排程</h3><div>${fix.map(c => { const it = prepOf(c.id)[2]; return `<div class="qrow"><div style="flex:1;min-width:0"><b class="small">${esc(label(c))}</b><div class="small muted">${it.date ? `<span class="mono">${md(it.date)}</span>` : '安排中'}・管理 ${esc(c.manager) || '—'}</div></div><button class="pill ${it.st === '安排中' ? 'active' : 'stale'}" data-pm="${c.id}" style="border:0">${it.st}</button></div>`; }).join('') || '<p class="small muted" style="margin:0">沒有安排中的維修</p>'}</div>
-        ${unfix ? `<button class="btn" data-pf="2" style="align-self:flex-start">還沒安排：${unfix} 台</button>` : ''}</section>
-    </aside>
+      <div class="prep8">${PREP_ITEMS.map((k, j) => { const it = prepOf(c.id)[j]; return `<button class="pi ${PST[it.st]}" data-pm="${c.id}" title="${k}：${it.st}">${k}<br>${it.st === '安排中' ? '安排' : it.st === '完成' ? '✓' : it.st === '不需要' ? '—' : '待'}</button>`; }).join('')}</div>
+      <div>${p === 100 ? '<div class="done100 small">✅ 100%<br>整備完成</div>' : `<div class="row small" style="justify-content:space-between"><b class="mono">${p}%</b><button class="btn" data-pm="${c.id}">更新</button></div><div class="pbar"><i style="width:${p}%"></i></div>`}</div></div>`; }).join('') || '<p class="muted">沒有需要處理的車</p>'}</div></section>
   </div>`;
 }
 function prepModal(id) {
   const c = carById(id), p = prepPct(id);
   return `<h3>${esc(label(c))} ${esc(c.brand)}（${esc(c.plate)}）</h3><div class="small muted">管理人 ${esc(c.manager) || '—'}・入庫 ${stockDays(c)} 天・整備 ${p}%</div>
-  ${p === 100 ? '<div class="done100">✅ 整備全部完成，趕快找到好主人！</div>' : `<div class="pbar"><i style="width:${p}%"></i></div>`}
+  ${p === 100 ? '<div class="done100">✅ 整備完成</div>' : `<div class="pbar"><i style="width:${p}%"></i></div>`}
   <div>${PREP_ITEMS.map((k, j) => { const it = prepOf(id)[j]; return `<div class="itemrow"><b>${k}</b><div class="sec" style="gap:6px">
     <div class="seg">${Object.keys(PST).map(v => `<button data-pst="${id}|${j}|${v}" aria-pressed="${it.st === v}">${v}</button>`).join('')}</div>
-    ${it.st === '不需要' ? '' : `<div class="ctl"><input type="date" data-pdate="${id}|${j}" value="${it.date ? isoIn(it.date) : ''}" aria-label="${k}排定日期" title="排定日期" style="width:150px;flex:none">
-      <label class="btn" style="cursor:pointer" aria-label="${k}照片">📷 照片<input type="file" accept="image/*" multiple hidden data-pph="${id}|${j}"></label>
-      <input type="text" data-pnote="${id}|${j}" value="${esc(it.note)}" placeholder="備註，例如 右後葉子板、費用 3,500" style="flex:1 1 100%" aria-label="${k}備註"></div>
-      ${it.photos.length ? `<div class="thumbs">${it.photos.map(u => `<img src="${u}" alt="${k}照片" data-zoom loading="lazy">`).join('')}</div>` : ''}`}
     ${k === '展示牌' ? showBtns(c) : ''}
     ${it.by ? `<div class="small muted">${esc(it.by)} 更新・${esc(String(it.time).slice(5, 16))}</div>` : ''}</div></div>`; }).join('')}</div>
   <div class="row" style="justify-content:space-between"><span class="small muted">由管理人 ${esc(c.manager) || '—'} 負責到底，改完會自動儲存</span><button class="btn pri" data-mclose>完成</button></div>`;
