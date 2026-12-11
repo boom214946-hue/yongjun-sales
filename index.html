@@ -918,6 +918,11 @@ function showForm(c, x, r) {
     <label class="sec" style="gap:4px"><span class="label">車型版本</span><input type="text" id="sh-ver" value="${esc(x.version || '')}" placeholder="例如 380 TSI R-Line Performance" maxlength="60"></label>
     <label class="sec" style="gap:4px"><span class="label">當時新車價（萬）</span><input type="number" id="sh-np" inputmode="decimal" step="0.1" min="0" value="${x.newPrice ? shWan(x.newPrice) : ''}" placeholder="例如 185.8">
       <span class="small muted" id="sh-cmp">${esc(cmpText(c, Number(x.newPrice) || 0))}</span></label>
+    <div class="sec" style="gap:6px"><span class="label">馬力、扭力、尺寸（客人頁的車輛資訊會顯示）</span>
+      <div class="row" style="gap:10px">
+        <label class="row" style="gap:4px;flex-wrap:nowrap"><span>馬力</span><input type="text" id="sh-hp" value="${esc(x.hp || '')}" placeholder="173" style="width:80px" inputmode="decimal" maxlength="8"><span>hp</span></label>
+        <label class="row" style="gap:4px;flex-wrap:nowrap"><span>扭力</span><input type="text" id="sh-tq" value="${esc(x.torque || '')}" placeholder="20.7" style="width:80px" inputmode="decimal" maxlength="8"><span>kgm</span></label>
+        <span class="row" style="gap:4px;flex-wrap:nowrap"><span>尺寸</span>${[0, 1, 2].map(i => `<input type="text" id="sh-sz${i}" value="${esc(String(x.size || '').split('x')[i] || '')}" placeholder="${['長', '寬', '高'][i]}" aria-label="尺寸${['長', '寬', '高'][i]}" style="width:72px" inputmode="numeric" maxlength="6">`).join('<span>×</span>')}<span>mm</span></span></div></div>
     <div class="sec" style="gap:6px"><span class="label">配備（勾選有的）</span><div class="row" style="gap:6px">${r.catalog.map(chip).join('')}</div></div>
     <div class="sec" style="gap:6px"><span class="label">有的話填一下（沒有就空白）</span>
       <div class="row" style="gap:8px">
@@ -944,7 +949,7 @@ async function saveShow(f, btn) {
   const g = id => $('#' + id).value.trim();
   btn.disabled = true;
   try {
-    const r = await api({ action: 'saveShowcase', id: f.dataset.id, fields: { version: g('sh-ver'), newPrice: g('sh-np'), mods: g('sh-mods'), wheel: g('sh-wheel'), audio: g('sh-audio'), light: g('sh-light'),
+    const r = await api({ action: 'saveShowcase', id: f.dataset.id, fields: { version: g('sh-ver'), newPrice: g('sh-np'), mods: g('sh-mods'), wheel: g('sh-wheel'), audio: g('sh-audio'), light: g('sh-light'), hp: g('sh-hp'), torque: g('sh-tq'), size: [g('sh-sz0'), g('sh-sz1'), g('sh-sz2')],
       features: [...f.querySelectorAll('input[name=sf]:checked')].map(i => i.value) } });
     toast(r.message || (r.ok ? '已儲存' : '儲存失敗'));
     if (r.ok) { prepOpen = f.dataset.id; openModal(prepModal(f.dataset.id)); }
