@@ -879,7 +879,8 @@ function showBtns(c) {
 function cmpText(c, np) {
   if (!np) return '填了之後，客人頁會顯示「新車價 → 頂好優惠價，現省多少」';
   if (!c.ask) return '這台車還沒定開價';
-  return np > c.ask ? `目前開價 ${shWan(c.ask)} 萬，客人頁會顯示現省 ${shWan(np - c.ask)} 萬` : `⚠️ 新車價沒有比開價 ${shWan(c.ask)} 萬高，請確認`;
+  const mk = Number(SHOWR && SHOWR.markup) || 0, ask = c.ask + mk;   // 門市價＝網路開價＋1 萬
+  return np > ask ? `客人頁的頂好優惠價 ${shWan(ask)} 萬（開價${mk ? ' ＋' + shWan(mk) + ' 萬' : ''}），會顯示現省 ${shWan(np - ask)} 萬` : `⚠️ 新車價沒有比頂好優惠價 ${shWan(ask)} 萬高，請確認`;
 }
 async function openShow(id) {
   const c = carById(id);
